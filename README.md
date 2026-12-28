@@ -97,7 +97,7 @@ Das Tor am Liegeplatz 12 schließt nicht.
 
 ## Settings and styles
 
-[Styling](https://github.com/texish/texish/blob/v0.0.4/docs/reference/../styling.md) explains the names. Where two values stand for a measure, the first is for the American envelope and the second for that of DIN.
+[Styling](https://github.com/texish/texish/blob/v0.0.4/docs/styling.md) explains the names. Where two values stand for a measure, the first is for the American envelope and the second for that of DIN.
 
 | Name | What it is | Default |
 |---|---|---|
