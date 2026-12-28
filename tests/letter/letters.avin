@@ -1,11 +1,15 @@
-module tests.packages.letters
+module letter
 
 // Letters: where the pieces stand on the paper, so that the window of an envelope shows the address and nothing else, the
 // pages after the first, the closing, and what is warned of. A character is 6 wide, 8 above the baseline and 2 below.
-import tests.layout.Op
-
-import tests.packages.documents.{
-  Pages, assertHas, assertLacks, assertOrder, failedDocument, settled
+import texish.testing.{
+  assertHas,
+  assertInOrder as assertOrder,
+  assertLacks,
+  failedDocument,
+  Op,
+  Pages,
+  settledPages as settled,
 }
 
 private val sender = raw"\sender{Ann Lee \\ 4 Mill Street \\ Portland \\ 207 555 0142}"

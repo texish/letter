@@ -6,6 +6,12 @@
 \use{letter}
 ```
 
+It comes with texish. A project with a manifest names it, with the version that it is set with:
+
+```sh
+texish add letter
+```
+
 ## A small letter
 
 ```texish
@@ -65,7 +71,7 @@ The gate has been mended.
 A document may have several letters. Each begins on a new page, which is page 1. A letter of several pages has a line at the head of the later ones with the reader, the date and the
 number of the page, and the closing never stands on a page without some of the text.
 
-The text may have lists, tables and all else that [`document`](document.md) has.
+The text may have lists, tables and all else that [`document`](https://github.com/texish/texish/blob/v0.0.4/docs/reference/packages/document.md) has.
 
 ## The envelope
 
@@ -91,7 +97,7 @@ Das Tor am Liegeplatz 12 schließt nicht.
 
 ## Settings and styles
 
-[Styling](../../styling.md) explains the names. Where two values stand for a measure, the first is for the American envelope and the second for that of DIN.
+[Styling](https://github.com/texish/texish/blob/v0.0.4/docs/reference/../styling.md) explains the names. Where two values stand for a measure, the first is for the American envelope and the second for that of DIN.
 
 | Name | What it is | Default |
 |---|---|---|
