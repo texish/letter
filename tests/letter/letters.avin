@@ -3,6 +3,7 @@ module letter
 // Letters: where the pieces stand on the paper, so that the window of an envelope shows the address and nothing else, the
 // pages after the first, the closing, and what is warned of. A character is 6 wide, 8 above the baseline and 2 below.
 import texish.testing.{
+  nearTo as near,
   assertHas,
   assertInOrder as assertOrder,
   assertLacks,
@@ -23,8 +24,6 @@ private letter(
     before: string = "",
 ) -> Pages =
   settled(s"\\use{letter}\n$before\n$sender\n\\begin{letter} $options\n$body\n\\end{letter}\n")
-
-private near(found: real, wanted: real) -> bool = -0.01 < found - wanted < 0.01
 
 private assertAt(found: real, wanted: real) =
   assert(near(found, wanted), s"$found and not $wanted")
