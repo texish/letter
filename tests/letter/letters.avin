@@ -13,17 +13,20 @@ import texish.testing.{
   settledPages as settled,
 }
 
-private val sender = raw"\sender{Ann Lee \\ 4 Mill Street \\ Portland \\ 207 555 0142}"
-private val address = raw"to:{Harbor Office \\ Quay 2 \\ Portland} date:{May 4, 2027}"
+private val sender = raw"\address{Ann Lee \\ 4 Mill Street \\ Portland \\ 207 555 0142}"
+private val address = raw"{Harbor Office \\ Quay 2 \\ Portland}"
+private val dated = "date={May 4, 2027}"
 
 private val millimetre = 72.0 / 25.4
 
 private letter(
-    options: string = address + " greeting:{Dear Sir,} closing:{Yours,}",
+    options: string = s"[$dated, greeting={Dear Sir,}, closing={Yours,}]$address",
     body: string = "Short.",
     before: string = "",
 ) -> Pages =
-  settled(s"\\use{letter}\n$before\n$sender\n\\begin{letter} $options\n$body\n\\end{letter}\n")
+  settled(
+    s"\\usepackage{letter}\n$before\n$sender\n\\begin{letter}$options\n$body\n\\end{letter}\n"
+  )
 
 private assertAt(found: real, wanted: real) =
   assert(near(found, wanted), s"$found and not $wanted")
@@ -46,7 +49,7 @@ american()
 
 @test("on A4 the address is in the field of DIN 5008, under the line of the sender")
 din()
-  val pages = letter(before = raw"\geometry paper:a4")
+  val pages = letter(before = raw"\geometry{a4paper}")
   assertAt(pages.x("Harbor"), 25.0 * millimetre)
   assertAt(pages.y("Harbor") - 8.0, 62.7 * millimetre)
   assertAt(pages.x("May"), 125.0 * millimetre)
@@ -66,14 +69,14 @@ private marks(pages: Pages) -> int = pages.run.drawn(0).ops.count(op ->
   "marks to fold by are on the first page of a DIN letter, and elsewhere where they are asked for"
 )
 foldMarks()
-  assertEq(marks(letter(before = raw"\geometry paper:a4")), 2)
-  assertEq(marks(letter(before = raw"\geometry paper:a4 \set letterfolds {off}")), 0)
+  assertEq(marks(letter(before = raw"\geometry{a4paper}")), 2)
+  assertEq(marks(letter(before = raw"\geometry{a4paper}\set letterfolds {false}")), 0)
   assertEq(marks(letter()), 0)
-  assertEq(marks(letter(before = raw"\set letterfolds {on}")), 2)
+  assertEq(marks(letter(before = raw"\set letterfolds {true}")), 2)
 
 @test("on other paper the pieces follow one another")
 otherPaper()
-  val pages = letter(before = raw"\geometry paper:a5 margin:20mm")
+  val pages = letter(before = raw"\geometry{a5paper, margin=20mm}")
   assertAt(pages.x("Harbor"), 20.0 * millimetre)
   assert(pages.y("0142") < pages.y("Harbor") < pages.y("Dear"))
   assert(pages.y("Dear") < 250.0)
@@ -83,18 +86,18 @@ otherPaper()
 chosen()
   val none = letter(before = raw"\set letterenvelope {none}")
   assert(none.y("Harbor") < 188.0)
-  val wide = letter(before = raw"\geometry paper:a4 left:40mm right:30mm")
+  val wide = letter(before = raw"\geometry{a4paper, left=40mm, right=30mm}")
   assertAt(wide.x("Harbor"), 40.0 * millimetre)
 
 @test("an address of more lines begins higher and ends where the window does")
 longAddress()
-  val pages = letter(options = raw"to:{A \\ B \\ C \\ D \\ E \\ F}")
+  val pages = letter(options = raw"{A \\ B \\ C \\ D \\ E \\ F}")
   assertAt(pages.y("F") + 2.0, 3.16 * 72.0)
   assertEq(pages.run.warnings, [])
 
 @test("a line of the address that is too long goes on further in")
 longLine()
-  val pages = letter(options = raw"to:{Department of Moorings and of Fenders and Lamps \\ Quay 2}")
+  val pages = letter(options = raw"{Department of Moorings and of Fenders and Lamps \\ Quay 2}")
   val run = pages.words.find(_.text == "Lamps").get
   assert(run.y > pages.y("Department"))
   val first = pages.words.filter(_.y == run.y).head
@@ -109,7 +112,7 @@ laterPages()
   assertEq(pages.texts.length, 2)
   assertHas(pages.texts(1), "Harbor Office, May 4, 2027 Page 2 of 2")
   assertLacks(pages.texts(0), "Page")
-  val undated = letter(options = "to:{Harbor Office} date:{}", body = paragraph.repeat(8))
+  val undated = letter(options = "[date=]{Harbor Office}", body = paragraph.repeat(8))
   assertHas(undated.texts(1), "Harbor Office Page 2 of 2")
 
 @test("the closing takes the end of the text with it to the next page")
@@ -128,10 +131,10 @@ closingWithText() =
 
 @test("each letter of a document has its own first page and its own count")
 severalLetters()
-  val pages = settled(s"\\use{letter}\n$sender\n"
-    + s"\\begin{letter} to:{One} closing:{Yours,}\n${paragraph.repeat(8)}\\end{letter}\n"
-    + "\\begin{letter} to:{Two} closing:{Yours,}\nShort.\n\\end{letter}\n"
-    + s"\\begin{letter} to:{Three} closing:{Yours,}\n${paragraph.repeat(8)}\\end{letter}\n")
+  val pages = settled(s"\\usepackage{letter}\n$sender\n"
+    + s"\\begin{letter}[closing={Yours,}]{One}\n${paragraph.repeat(8)}\\end{letter}\n"
+    + "\\begin{letter}[closing={Yours,}]{Two}\nShort.\n\\end{letter}\n"
+    + s"\\begin{letter}[closing={Yours,}]{Three}\n${paragraph.repeat(8)}\\end{letter}\n")
   assertEq(pages.texts.length, 5)
   assertHas(pages.texts(1), "One, December 26, 2026 Page 2 of 2")
   assertLacks(pages.texts(2), "Page")
@@ -139,8 +142,9 @@ severalLetters()
 
 @test("subject, greeting, closing, signature and notes come in order")
 pieces()
-  val pages = letter(options = address
-    + raw" subject:{Berth 12} greeting:{Dear Sir,} closing:{Yours,} signature:{A. Lee, Master} enclosures:{Plan \\ Photograph} copies:{Ruth}")
+  val pages = letter(options = s"[$dated, "
+    + raw"subject=Berth 12, greeting={Dear Sir,}, closing={Yours,}, signature={A. Lee, Master}, enclosures=Plan \\ Photograph, copies=Ruth]"
+    + address)
   assertOrder(
     pages.text,
     "Berth 12",
@@ -162,62 +166,70 @@ pieces()
 styled()
   val pages = letter(
     body = paragraph.repeat(8),
-    before = raw"\def lettersubjectstyle {\itshape}\def letterpagename {Seite}\def letterofname {von}\def letterheadlayout to date page last {\last/\page}",
-    options = "to:{A} subject:{Berth}",
+    before = raw"\renewcommand{\lettersubjectstyle}{\itshape}\renewcommand{\letterpagename}{Seite}\renewcommand{\letterofname}{von}\renewcommand{\letterheadlayout}[to, date, page, last]{\last/\page}",
+    options = "[subject=Berth]{A}",
   )
   assert(not pages.at("Berth").styled("bold"))
   assertHas(pages.texts(1), "2/2")
   val german =
     letter(
       body = paragraph.repeat(8),
-      before = raw"\def letterpagename {Seite}\def letterofname {von}",
+      before = raw"\renewcommand{\letterpagename}{Seite}\renewcommand{\letterofname}{von}",
     )
   assertHas(german.texts(1), "Seite 2 von 2")
 
 private warned(source: string) -> string =
-  settled("\\use{letter}\n" + source).run.warnings.mkString("\n")
+  settled("\\usepackage{letter}\n" + source).run.warnings.mkString("\n")
 
 @test("what the window would show wrongly is warned of")
 warnings()
   val body = "\nx\n\\end{letter}\n"
   assertHas(
-    warned(s"\\begin{letter} to:{A}$body"),
-    raw"\begin{letter}: there is no \sender before it",
+    warned(s"\\begin{letter}{A}$body"),
+    raw"\begin{letter}: there is no \address before it; \address{} says that the paper has one printed",
   )
-  assertEq(warned(s"\\sender{}\\begin{letter} to:{A}$body"), "")
-  assertHas(warned(s"$sender\\begin{letter} date:{May}$body"), raw"\begin{letter}: there is no to:")
-  val seven = raw"to:{1 \\ 2 \\ 3 \\ 4 \\ 5 \\ 6 \\ 7}"
-  val high = "the address has 7 lines, and the window of the envelope shows 6"
-  assertHas(warned(s"$sender\\begin{letter} $seven$body"), high)
-  assertHas(warned(s"\\geometry paper:a4\n$sender\\begin{letter} $seven$body"), high)
+  assertEq(warned(s"\\address{}\\begin{letter}{A}$body"), "")
   assertHas(
-    warned(s"\\sender{${raw"x \\ ".repeat(8)}x}\\begin{letter} to:{A}$body"),
+    warned(s"$sender\\begin{letter}[date=May]{}$body"),
+    raw"\begin{letter}: there is no address in its braces,",
+  )
+  val seven = raw"{1 \\ 2 \\ 3 \\ 4 \\ 5 \\ 6 \\ 7}"
+  val high = "the address has 7 lines, and the window of the envelope shows 6"
+  assertHas(warned(s"$sender\\begin{letter}$seven$body"), high)
+  assertHas(warned(s"\\geometry{a4paper}\n$sender\\begin{letter}$seven$body"), high)
+  assertHas(
+    warned(s"\\address{${raw"x \\ ".repeat(8)}x}\\begin{letter}{A}$body"),
     "the sender has 9 lines, and the last would be seen in the window of the envelope",
   )
   assertHas(
-    warned(s"\\geometry paper:a4\n\\sender{${"Ann ".repeat(12)}}\\begin{letter} to:{A}$body"),
-    "the line of the sender over the address is wider than the window",
+    warned(s"\\geometry{a4paper}\n\\address{${"Ann ".repeat(12)}}\\begin{letter}{A}$body"),
+    raw"the line of the sender over the address is wider than the window of the envelope; \renewcommand{\letterreturn} gives a shorter one",
   )
 
 @test("a wrong setting is an error that lists the right ones")
 mistakes()
   failure(setting: string) -> string =
-    failedDocument(s"\\use{letter}\\set $setting\n\\begin{letter} to:{A}\nx\n\\end{letter}").message
+    failedDocument(
+      s"\\usepackage{letter}\\set $setting\n\\begin{letter}{A}\nx\n\\end{letter}"
+    ).message
   assertEq(
     failure("letterenvelope {dl}"),
     raw"\begin{letter}: 'dl' is no envelope; letterenvelope is auto, american, din or none",
   )
-  assertEq(failure("letterfolds {yes}"), raw"\begin{letter}: letterfolds is on or off, not 'yes'")
+  assertEq(
+    failure("letterfolds {yes}"),
+    raw"\begin{letter}: letterfolds is true or false, not 'yes'",
+  )
 
 // The tests set their documents on December 26, 2026.
-@test("a letter without date: has the day it is set, in its language, and one with an empty date: has none")
+@test("a letter without a date has the day it is set, in its language, and one with an empty date has none")
 dayOfLetter()
-  val pages = letter(options = "to:{Harbor Office}", body = paragraph.repeat(8))
+  val pages = letter(options = "{Harbor Office}", body = paragraph.repeat(8))
   assertHas(pages.texts(0), "December 26, 2026")
   assertHas(pages.texts(1), "Harbor Office, December 26, 2026 Page 2 of 2")
-  val british = letter(options = "to:{Harbor Office}", before = raw"\language{en-gb}")
+  val british = letter(options = "{Harbor Office}", before = raw"\selectlanguage{en-gb}")
   assertHas(british.text, "26 December 2026")
-  val empty = letter(options = "to:{Harbor Office} date:{}")
+  val empty = letter(options = "[date=]{Harbor Office}")
   assertLacks(empty.text, "2026")
   assertEq(empty.run.warnings, [])
   assertLacks(letter().text, "2026")
@@ -226,7 +238,7 @@ dayOfLetter()
 dateBefore()
   val before = raw"\date{March {\itshape 3}, 2027}"
   val pages =
-    letter(options = "to:{Harbor Office}", before = before, body = paragraph.repeat(8))
+    letter(options = "{Harbor Office}", before = before, body = paragraph.repeat(8))
   assertHas(pages.texts(0), "March 3, 2027")
   assertHas(pages.texts(1), "Harbor Office, March 3, 2027 Page 2 of 2")
   assertLacks(pages.text, "2026")
@@ -234,7 +246,7 @@ dateBefore()
   assertHas(own.text, "May 4, 2027")
   assertLacks(own.text, "March")
   val none =
-    letter(options = "to:{Harbor Office}", before = raw"\date{}", body = paragraph.repeat(8))
+    letter(options = "{Harbor Office}", before = raw"\date{}", body = paragraph.repeat(8))
   assertLacks(none.text, "2026")
   assertHas(none.texts(1), "Harbor Office Page 2 of 2")
   assertEq(none.run.warnings, [])
