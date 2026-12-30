@@ -237,7 +237,7 @@
 \newcommand{\letterRunning}[date]{\letterheadlayout{\scantokens{\letterToName}}{\date}{\thepage}{\if {haslabel(letterLast)}\pageref{\letterLast}\else?\fi}}
 \renewcommand{\headline}{
   \if {letterNo > 0 and value("page") = 1}
-    \if {letterfolds()}\letterFoldMarks\fi\hss
+    \set letterFoldsNow {\letterfolds}\if {letterFoldsNow}\letterFoldMarks\fi\hss
   \else
     \if {letterNo > 0}\if {given(letterDateNow)}\letterRunning{\scantokens{\letterDateNow}}\else\letterRunning{}\fi\fi
   \fi
