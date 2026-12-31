@@ -36,7 +36,8 @@ american()
   val pages = letter()
   // the sheet slides by 4 1/8 less 11/3 inches in the envelope: what is always seen is from 2 1/2 to 3 1/6 inches
   assertAt(pages.y("Harbor") - 8.0, 180.0)
-  assertAt(pages.x("Harbor"), 90.0)
+  // it is where the text begins, which is 345 wide in the middle of the paper
+  assertAt(pages.x("Harbor"), 133.5)
   val last = pages.words.filter(_.text == "Portland").last
   assert(last.y + 2.0 <= 228.0, s"$last")
   // the date is beside the address, past the right edge of the window
@@ -152,15 +153,85 @@ pieces()
     "Short.",
     "Yours,",
     "A. Lee, Master",
-    "Enclosures Plan",
+    "encl: Plan",
     "Photograph",
-    "Copies Ruth",
+    "cc: Ruth",
   )
   assert(pages.at("Berth").styled("bold"))
   assertAt(pages.x("Plan"), pages.x("Photograph"))
-  assertAt(pages.x("Plan"), pages.x("Ruth"))
+  assertAt(pages.x("encl:"), pages.x("Dear"))
+  assertAt(pages.x("cc:"), pages.x("Dear"))
+  // the closing and the signature stand in the right half of the text
+  assertAt(pages.x("Yours,"), 306.0)
+  assertAt(pages.x("A."), 306.0)
   // the signature is the first line of the sender where the letter gives none
   assertOrder(letter().text, "Yours,", "Ann Lee")
+
+@test("the spaces of a letter are those of LaTeX's class")
+spaces()
+  val body = raw"One.\par Two.\begin{itemize}\item Three\par Four\item Five" +
+    raw"\begin{itemize}\item Six\item Seven\end{itemize}\item Eight\end{itemize}Nine." +
+    raw"\begin{quote}Ten.\par Eleven.\end{quote}Twelve."
+  val pages = letter(
+    options = s"[$dated, greeting={Dear Sir,}, closing={Yours,}, signature=Master, enclosures=Plan \\\\ Photograph, copies=Ruth]$address",
+    body = body,
+  )
+  assertEq(pages.texts.length, 1)
+  val steps = [
+    ("Dear", 0.0),
+    ("One.", 19.0),
+    ("Two.", 19.0),
+    ("Three", 23.0),
+    ("Four", 12.0),
+    ("Five", 16.0),
+    ("Six", 16.0),
+    ("Seven", 16.0),
+    ("Eight", 16.0),
+    ("Nine.", 23.0),
+    ("Ten.", 23.0),
+    ("Eleven.", 12.0),
+    ("Twelve.", 23.0),
+    ("Yours,", 24.0),
+    ("Master", 54.0),
+    ("Plan", 19.0),
+    ("Photograph", 12.0),
+    ("Ruth", 19.0),
+  ]
+  for i in 1..<steps.length
+    val step = pages.y(steps(i).0) - pages.y(steps(i - 1).0)
+    assert(near(step, steps(i).1), s"${steps(i).0}: $step and not ${steps(i).1}")
+
+@test("the text is as wide as in any document, and on A4 it begins where the address has to")
+measure()
+  width(before: string) -> (real, real) =
+    val pages = letter(before = before, body = raw"\noindent left\hfill right")
+    (pages.x("left"), pages.x("right"))
+  // the last word is five letters wide
+  val (left, right) = width("")
+  assertAt(left, 133.5)
+  assertAt(right, 133.5 + 345.0 - 30.0)
+  val (din, dinRight) = width(raw"\geometry{a4paper}")
+  assertAt(din, 25.0 * millimetre)
+  assertAt(dinRight, 25.0 * millimetre + 345.0 - 30.0)
+  // on narrow paper the margins are an inch, and what the document says of them holds
+  assertAt(width(raw"\geometry{a5paper}").0, 72.0)
+  val (own, ownRight) = width(raw"\geometry{left=1in, right=1in}")
+  assertAt(own, 72.0)
+  assertAt(ownRight, 540.0 - 30.0)
+
+@test("the later letters of a document have the margins of the first")
+measureOfEach()
+  val one = raw"\begin{letter}{A}\noindent left\end{letter}"
+  for (paper, wanted) in [("letterpaper", 133.5), ("a4paper", 25.0 * millimetre)]
+    val pages = settled(s"\\usepackage{letter}\\address{}\\geometry{$paper}" + one + one)
+    val lefts = pages.words.filter(_.text == "left").map(_.x)
+    assertEq(lefts.length, 2)
+    for found in lefts do assertAt(found, wanted)
+
+@test("the sender beside the name may be wider than the text, up to the margin of the paper")
+wideSender()
+  val pages = settled(raw"\usepackage{letter}\address{Ann Lee \\ harbor.office.of.x@a.org}\begin{letter}{A}x\end{letter}")
+  assertAt(pages.x("harbor.office.of.x@a.org"), 612.0 - 90.0 - 24.0 * 6.0)
 
 @test("a style and the words of a letter may be changed")
 styled()

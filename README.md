@@ -28,7 +28,7 @@ It has been so since April.
 ```
 
 This gives one page. The name of the sender stands large at the top left and the address at the right; under it are the address of the reader and the date, the subject in bold, the
-greeting, the text, the closing, and the name of the sender under the room for a signature.
+greeting, the text, and in the right half of the page the closing and, under the room for a signature, the name of the sender.
 
 ## The sender
 
@@ -55,8 +55,8 @@ Stands before the letters. The first line is the name; the others are the addres
 | `greeting` | the first line, with the comma or colon that belongs after it |
 | `closing` | the last line, with its comma |
 | `signature` | the name under the signature. Without it, the first line of the sender |
-| `enclosures` | what comes with the letter |
-| `copies` | who else gets it |
+| `enclosures` | what comes with the letter, after "encl:" |
+| `copies` | who else gets it, after "cc:" |
 
 ```texish
 \address{Harbor House \\ Quay 1 \\ Portland, ME 04101}
@@ -114,22 +114,26 @@ Das Tor am Liegeplatz 12 schließt nicht.
 | `letterwindowtop` | where the window begins at the highest; the sender has to end above it | 2.05in; 50mm |
 | `lettertexttop` | from the top of the paper to the text | 3.75in; 98.46mm |
 | `letterreturnsep` | from the small line of the sender to the address | 9pt |
-| `lettersubjectbelow`, `lettergreetingbelow` | the space below them | 3pt, 0pt |
-| `letterclosingabove`, `lettersignatureabove`, `letternotesabove` | the space above them | 7pt, 40pt, 16pt |
+| `lettersubjectbelow`, `lettergreetingbelow` | the space below them, beside that between paragraphs | 3pt, 0pt |
+| `letterclosingabove`, `lettersignatureabove`, `letternotesabove` | the space above them, beside that between paragraphs | 5pt, 35pt, 0pt |
+| `letterclosingindent` | how far in the closing and the signature stand | half of the text |
 | `\letternamestyle` | the name of the sender | `\headingfont`, 17pt |
 | `\lettersenderstyle` | the sender's address | 9pt, lines 12pt apart |
-| `\letteraddressstyle` | the address | lines 1.1em apart |
+| `\letteraddressstyle` | the address | nothing |
 | `\letterreturnstyle` | the small line over it | 7pt |
 | `\letterdatestyle`, `\letterclosingstyle` | the date; the closing and the name | nothing |
 | `\lettersubjectstyle` | the subject | bold |
-| `\letternotesstyle` | enclosures and copies | 9pt, lines 12pt apart |
+| `\letternotesstyle` | enclosures and copies | nothing |
 | `\letterheadstyle` | the head of the later pages | 9pt |
 | `\letterheadlayout{to}{date}{page}{last}` | its arrangement | the reader and the date at the left, the page at the right |
 | `\letterreturn` | the small line of the sender | the first three lines of `\address` |
 | `\letterpagename`, `\letterofname` | the words in that head | Page, of |
-| `\letterenclosuresname`, `\lettercopiesname` | the words under the letter | Enclosures, Copies |
+| `\letterenclosuresname`, `\lettercopiesname` | the words under the letter, before a colon | encl, cc |
 
-The text is 11pt, with lines 14pt apart and 7pt between paragraphs. `\setmainfont{EB Garamond}` has all of the letter in that typeface.
+Type and spaces are those of LaTeX's class `letter`: the text is 10pt, with lines 12pt apart, 0.7em between paragraphs, which are not indented, and 0.4em more around a list. The text is 345pt wide, or less on narrow paper. It stands in the middle of the paper;
+in a letter for a DIN envelope it begins 25mm from the left edge, where the address has to begin. The margins above and below are 1in. `\geometry{left=1in, right=1in}` makes the text wider.
+
+`\setmainfont{EB Garamond}` has all of the letter in that typeface.
 
 ## Messages
 

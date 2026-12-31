@@ -18,8 +18,8 @@
 //     greeting       the first line of the letter, with the mark that belongs after it
 //     closing        the last, with its mark
 //     signature      the name under the room for the signature: the first line of the sender where nothing is said
-//     enclosures     what comes with the letter, a line each
-//     copies         who else gets it, a line each
+//     enclosures     what comes with the letter, a line each, after "encl:"
+//     copies         who else gets it, a line each, after "cc:"
 //
 // THE ENVELOPE follows from the paper. On letter and legal paper the address is for the window of an American number 10,
 // on a4 for that of a DIN long envelope by DIN 5008, form B, with marks at the left edge that show where to fold. On any
@@ -47,7 +47,8 @@
 //     lettersideleft           from the left edge of the paper to the column with the sender's address and the date
 //     lettertexttop            from the top of the paper to the text of the letter
 //     lettersubjectbelow, lettergreetingbelow, letterclosingabove, lettersignatureabove, letternotesabove
-//                              the space around these, which with the first two is over that of paragraphs
+//                              the space around these, which is over that of paragraphs
+//     letterclosingindent      how far in the closing and the signature stand: half of the text
 //     \letternamestyle, \lettersenderstyle, \letteraddressstyle, \letterreturnstyle, \letterdatestyle,
 //     \lettersubjectstyle, \letterclosingstyle, \letternotesstyle, \letterheadstyle
 //                              how the pieces are set. The text of the letter is in the typeface of the document
@@ -63,17 +64,35 @@
 \usepackage{document}
 
 // ---- The page --------------------------------------------------------------------
-// Lines of 80 letters or so, a paragraph set off by half a line, and no paragraph parted but with two lines on each page.
-\normalfont\fontsize{11}{14}
-\set topskip {11pt}
+// The type, the measure and the spaces are those of LaTeX's class of this name: a paragraph is set off by .7em, and a list, a
+// quotation and the like by .4em more than that. In a list and in a quotation the paragraphs are not set off. The measure is 345pt, or what narrow paper has room
+// for, in the middle of the paper, and goes by the paper until \geometry says otherwise (see \letterMargins).
 \set parindent {0pt}
-\set parskip {7pt plus 2pt minus 1pt}
-\set listabove {0pt}
-\set listbelow {0pt}
-\set itemsep {0pt}
-\set clubpenalty {10000}
-\set widowpenalty {10000}
-\geometry{left=1.25in, right=1.25in, top=1in, bottom=1in, headsep=26pt}
+\set parskip {.7em}
+\set listabove {.4em}
+\set listbelow {.4em}
+\set itemsep {.4em}
+\set parsep {0pt}
+\set sublistabove {.4em}
+\set sublistbelow {.4em}
+\renewcommand{\subitemsep}{\bylevel{.4em}{.4em}{.2em}}
+\set subparsep {0pt}
+\set subsublistabove {.2em}
+\set subsublistbelow {.2em}
+\renewcommand{\quoteabove}{\bylevel{.4em}{\sublistabove}{\subsublistabove}}
+\renewcommand{\quotebelow}{\bylevel{.4em}{\sublistbelow}{\subsublistbelow}}
+\renewcommand{\quoteparsep}{0pt}
+\set versestanzasep {.4em}
+\renewcommand{\centerabove}{\quoteabove}
+\renewcommand{\centerbelow}{\quotebelow}
+\set verbatimabove {.4em}
+\set verbatimbelow {.4em}
+\set codeabove {.4em}
+\set codebelow {.4em}
+\newcommand{\letterMeasure}{\the{min(345pt, paperwidth - 2in)}}
+\set letterMarginLeft = {(paperwidth - letterMeasure) / 2}
+\set letterMarginRight {\letterMarginLeft}
+\geometry{left=\letterMarginLeft, right=\letterMarginRight, top=1in, bottom=1in, headsep=26pt}
 \renewcommand{\footline}{}
 
 // ---- Settings --------------------------------------------------------------------
@@ -90,24 +109,25 @@
 \set letterreturnsep {9pt}
 \set lettersubjectbelow {3pt}
 \set lettergreetingbelow {0pt}
-\set letterclosingabove {7pt}
-\set lettersignatureabove {40pt}
-\set letternotesabove {16pt}
+\set letterclosingabove {5pt}
+\newcommand{\letterclosingindent}{\the{0.5 * hsize}}
+\set lettersignatureabove {35pt}
+\set letternotesabove {0pt}
 
 \newcommand{\letternamestyle}{\normalfont\headingfont\fontsize{17}}
 \newcommand{\lettersenderstyle}{\normalfont\fontsize{9}{12}}
-\newcommand{\letteraddressstyle}{\set baselineskip {1.1em}}
+\newcommand{\letteraddressstyle}{}
 \newcommand{\letterreturnstyle}{\normalfont\fontsize{7}}
 \newcommand{\letterdatestyle}{}
 \newcommand{\lettersubjectstyle}{\bfseries}
 \newcommand{\letterclosingstyle}{}
-\newcommand{\letternotesstyle}{\normalfont\fontsize{9}{12}}
+\newcommand{\letternotesstyle}{}
 \newcommand{\letterheadstyle}{\normalfont\fontsize{9}}
 
 \newcommand{\letterpagename}{Page}
 \newcommand{\letterofname}{of}
-\newcommand{\letterenclosuresname}{Enclosures}
-\newcommand{\lettercopiesname}{Copies}
+\newcommand{\letterenclosuresname}{encl}
+\newcommand{\lettercopiesname}{cc}
 
 // ---- The envelope ----------------------------------------------------------------
 \newcommand{\letterFail}[letterWhat]{\error{\textbackslash{}begin\{letter\}: \letterWhat}}
@@ -125,11 +145,15 @@
   \if {letterFoldsNow not in \seq{true false}}\letterFail{letterfolds is true or false, not '\letterFoldsNow'}\fi
 }
 
-// The margins of DIN 5008 on a DIN letter, unless the document has set others: the address begins where the text does.
+// The margins on the paper that the letter is on, unless the document has set others: letterMarginLeft and letterMarginRight are
+// those that this package gave last. On a DIN letter the left one is that of DIN 5008, since the address begins where the text
+// does, and the text is as wide as elsewhere.
 \newcommand{\letterMargins}{
   \set letterFormNow {\letterForm}
-  \if {letterFormNow = "din" and abs(hoffset - 1.25in) < 0.01pt and abs(paperwidth - hoffset - hsize - 1.25in) < 0.01pt}
-    \geometry{left=25mm, right=25mm}
+  \if {abs(hoffset - letterMarginLeft) < 0.01pt and abs(paperwidth - hoffset - hsize - letterMarginRight) < 0.01pt}
+    \global\set letterMarginLeft = {\if {letterFormNow = "din"}25mm\else\the{(paperwidth - letterMeasure) / 2}\fi}
+    \global\set letterMarginRight = {paperwidth - letterMeasure - letterMarginLeft}
+    \geometry{left=\letterMarginLeft, right=\letterMarginRight}
   \fi
 }
 
@@ -172,9 +196,14 @@
 // Puts a box with its baseline `down` below the top of the paper and its left side `along` from the left edge.
 \newcommand{\letterPut}[along: value, down: value, box]{\rlap{\hspace{along - hoffset}\smash{\lower{down - voffset - topskip}\hbox{\box}}}}
 
+// Where the column at the right has to end, and begins further left for it: 1.25in or 25mm from the edge of the paper, so that
+// it may be wider than the text under it. Where there is no envelope it ends with the text.
+\newcommand{\letterSideLimit}{\set letterTextEnd = {hoffset + hsize}\letterBy{\the{max(letterTextEnd, paperwidth - 1.25in)}}{\the{max(letterTextEnd, paperwidth - 25mm)}}{\the{letterTextEnd}}}
+
 \newcommand{\letterHead}{
   \set letterSenderTop = {\lettersendertop}
   \set letterSide = {\lettersideleft}
+  \set letterSideEnd = {\letterSideLimit}
   \set letterAddressWidth = {\letteraddresswidth}
   \setbox letterNameBox \vtop{\set hsize = {letterSide - hoffset - 12pt}\inplace\letternamestyle\raggedright\noindent\letterSenderLine{1}\par}
   \setbox letterSideBox \hbox{\inplace\lettersenderstyle\vtop{\if {size(letterSender) < 2}\hbox{}\else\for\letterI{\range{2}{size(letterSender)}}{\hbox{\letterSenderLine{letterI}}}\fi}}
@@ -184,9 +213,9 @@
   \set letterAddress = {\letterAddressBaseline}
   \letterCheckHead
   \setbox letterCapBox \hbox{H}
-  \noindent\hbox[to={\hsize}]{\letterPut{hoffset}{letterName}{\copy letterNameBox}\letterPut{min(letterSide, hoffset + hsize - wd("letterSideBox"))}{letterName}{\copy letterSideBox}\letterReturnLine\letterPut{hoffset}{letterAddress}{\copy letterAddressBox}\letterPut{min(letterSide, hoffset + hsize - wd("letterDateBox"))}{letterAddress}{\copy letterDateBox}\hss}\par
+  \noindent\hbox[to={\hsize}]{\letterPut{hoffset}{letterName}{\copy letterNameBox}\letterPut{min(letterSide, letterSideEnd - wd("letterSideBox"))}{letterName}{\copy letterSideBox}\letterReturnLine\letterPut{hoffset}{letterAddress}{\copy letterAddressBox}\letterPut{min(letterSide, letterSideEnd - wd("letterDateBox"))}{letterAddress}{\copy letterDateBox}\hss}\par
   \nobreak
-  \vspace{\letterTextTop + ht("letterCapBox") - voffset - 11pt - baselineskip - parskip}
+  \vspace{\letterTextTop + ht("letterCapBox") - voffset - topskip - baselineskip - parskip}
   \nobreak
 }
 
@@ -287,17 +316,20 @@
 \newcommand{\letterEnd}{
   \addpenalty{10000}
   \keeptogether{
-    \if {letterHasClosing > 0}\vspace{\letterclosingabove}{\inplace\letterclosingstyle\noindent\letterClosing\par}\fi
+    \if {letterHasClosing > 0}\vspace{\letterclosingabove}{\letterClosingPlace\letterClosing\par}\fi
     \vspace{\lettersignatureabove}
-    {\inplace\letterclosingstyle\noindent\letterSignature\par}
+    {\letterClosingPlace\letterSignature\par}
     \if {letterHasEnclosures + letterHasCopies > 0}\vspace{\letternotesabove}\letterNotes\fi
   }
 }
+\newcommand{\letterClosingPlace}{\inplace\letterclosingstyle\set leftskip = {letterclosingindent}\raggedright\noindent}
 \newcommand{\letterNotes}{
   \inplace\letternotesstyle
-  \set parskip {0pt}
-  \set letterNoteIndent = {max(\if {letterHasEnclosures > 0}\widthof{\letterenclosuresname}\else 0pt\fi, \if {letterHasCopies > 0}\widthof{\lettercopiesname}\else 0pt\fi) + 1em}
   \if {letterHasEnclosures > 0}\letterNote{\letterenclosuresname}{\letterEnclosures}\fi
   \if {letterHasCopies > 0}\letterNote{\lettercopiesname}{\letterCopies}\fi
 }
-\newcommand{\letterNote}[name, lines]{\set leftskip = {letterNoteIndent}\raggedright\noindent\hanglabel{1em}{\hbox[to=letterNoteIndent - 1em]{\name\hfil}}\lines\par}
+// The lines of a note stand under one another, after its name.
+\newcommand{\letterNote}[name, lines]{
+  \setbox letterNoteBox \hbox{\name: }
+  {\set leftskip = {wd("letterNoteBox")}\raggedright\noindent\hanglabel{0pt}{\copy letterNoteBox}\lines\par}
+}
